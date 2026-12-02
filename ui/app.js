@@ -142,6 +142,7 @@ $('confirm-keys').onchange = () => api.save({ confirm_keys: $('confirm-keys').ch
 $('login').onchange = async () => ($('login').checked = await api.set_login($('login').checked));
 $('listening').onchange = () => ($('listening').checked ? api.resume() : api.pause());
 $('open-data').onclick = () => api.open_data_folder();
+$('source-link').onclick = () => api.open_link('https://github.com/NowfaL1N/ai-voice-assistant');
 $('rerun-setup').onclick = () => startSetup();
 $('quit').onclick = () => api.quit();
 $('memory-save').onclick = async () => { await api.save_memory($('memory').value); flash('memory-msg', 'Saved.'); };
