@@ -31,7 +31,8 @@ DEFAULTS = {
     'wake_word': True,         # also listen for the wake phrase (keeps the mic open while asleep)
     'wake': 'nerd wake up',
     'awake_seconds': 8,        # after an answer, keep listening this long for a follow-up
-    'speech_model': '',        # folder name under MODELS
+    'speech_model': '',        # Vosk model (wake phrase, live words): folder name under MODELS
+    'whisper_model': 'auto',   # Whisper model that re-reads each request: a folder name, 'auto' (first installed) or 'off'
     'mic': None,               # sounddevice input index; None = Windows default
     'voice': '',               # SAPI voice name; '' = Windows default
     'voice_rate': 1,

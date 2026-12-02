@@ -191,26 +191,41 @@ function renderProvider() {
 $('provider').onchange = () => { pick = $('provider').value; renderProvider(); };
 
 // speech models
+function inUse(m, list) {   // which model of its kind Nerd is using right now
+  const mine = list.filter((x) => x.kind === m.kind && x.installed);
+  if (m.kind === 'whisper') {
+    const w = S.cfg.whisper_model;
+    return w !== 'off' && m.installed && (w === m.id || (!mine.some((x) => x.id === w) && m === mine[0]));
+  }
+  return m.installed && (S.cfg.speech_model === m.id || (!mine.some((x) => x.id === S.cfg.speech_model) && m === mine[0]));
+}
 function modelRows(list, compact) {
-  const firstInstalled = list.find((x) => x.installed);
   return list.map((m) => {
-    const d = m.download, inUse = S.cfg.speech_model === m.id || (!S.cfg.speech_model && m === firstInstalled);
+    const d = m.download, using = inUse(m, S.models);
+    const key = m.kind === 'whisper' ? 'whisper_model' : 'speech_model';
     let action;
     if (d && ['downloading', 'unpacking'].includes(d.state)) action = el('span', { class: 'muted small' }, d.state === 'unpacking' ? 'Unpacking…' : `${Math.round(d.done / 1e6)} of ${Math.round(d.total / 1e6)} MB`);
     else if (!m.installed) action = btn(`Download ${m.mb} MB`, async () => { await api.download_model(m.id); watchModels(); }, compact ? 'btn primary' : 'btn');
-    else if (inUse) action = el('span', { class: 'tag' }, 'In use');
-    else action = el('div', { class: 'row' }, btn('Use', async () => { await api.save({ speech_model: m.id }); S = await api.settings(); refreshModels(); }),
+    else if (using) action = el('span', { class: 'tag' }, 'In use');
+    else action = el('div', { class: 'row' }, btn('Use', async () => { await api.save({ [key]: m.id }); S = await api.settings(); refreshModels(); }),
       compact ? '' : btn('Remove', async () => { await api.remove_model(m.id); S = await api.settings(); refreshModels(); }, 'btn danger'));
     return el('div', { class: 'model' }, el('div', {}, el('b', {}, m.name), el('div', { class: 'muted small' }, m.note)), action,
       d && d.state === 'downloading' ? el('div', { class: 'bar' }, el('i', { style: `width:${(100 * d.done / d.total).toFixed(1)}%` })) : '',
       d && d.state === 'error' ? el('div', { class: 'error small', style: 'grid-column:1/-1' }, d.error) : '');
   });
 }
+const vosk = () => S.models.filter((m) => m.kind !== 'whisper');
+const whisper = () => S.models.filter((m) => m.kind === 'whisper');
 function refreshModels() {
-  $('models').replaceChildren(...modelRows(S.models, false));
-  $('setup-models').replaceChildren(...modelRows(S.models, true));
-  if (setupStep === 1) $('setup-next').disabled = !S.models.some((m) => m.installed);
+  $('models').replaceChildren(...modelRows(vosk(), false));
+  $('whisper-on').checked = S.cfg.whisper_model !== 'off';
+  $('whisper-models').hidden = S.cfg.whisper_model === 'off';
+  $('whisper-models').replaceChildren(...modelRows(whisper(), false));
+  $('setup-models').replaceChildren(el('h3', { class: 'sub', style: 'margin-top:0' }, 'Listening (needed)'), ...modelRows(vosk(), true),
+    el('h3', { class: 'sub' }, 'Sharper words (recommended)'), ...modelRows(whisper(), true));
+  if (setupStep === 1) $('setup-next').disabled = !vosk().some((m) => m.installed);
 }
+$('whisper-on').onchange = async () => { await api.save({ whisper_model: $('whisper-on').checked ? 'auto' : 'off' }); S = await api.settings(); refreshModels(); };
 let watching = false;
 async function watchModels() {
   if (watching) return; watching = true;
@@ -235,7 +250,7 @@ function setupGo(n) {
   [...$('steps').children].forEach((bar, i) => bar.classList.toggle('done', i < n));
   $('setup-back').style.visibility = n === 1 ? 'hidden' : 'visible';
   $('setup-next').textContent = n === 3 ? 'Finish' : 'Next';
-  $('setup-next').disabled = n === 1 && !S.models.some((m) => m.installed);
+  $('setup-next').disabled = n === 1 && !vosk().some((m) => m.installed);
   if (n === 2) micOptions($('setup-mic'));
   if (n === 3) setupAI();
 }

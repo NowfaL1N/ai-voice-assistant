@@ -13,7 +13,7 @@ Copy-Item assets\nerd.ico, assets\nerd.png .stage\assets
 
 & $py -m PyInstaller main.py --name Nerd --windowed --noconfirm --clean --log-level WARN `
   --icon assets\nerd.ico --add-data ".stage\ui;ui" --add-data ".stage\assets;assets" `
-  --collect-all vosk --hidden-import pystray._win32
+  --collect-all vosk --collect-all faster_whisper --collect-all ctranslate2 --hidden-import pystray._win32
 if ($LASTEXITCODE) { throw 'PyInstaller failed' }
 Remove-Item .stage -Recurse -Force
 

@@ -6,3 +6,4 @@ pillow
 pywebview
 pystray
 pyinstaller
+faster-whisper
