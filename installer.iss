@@ -9,7 +9,10 @@ AppId={{8C1B2E57-4F0E-4C55-9A57-1E5D3B9F2A11}
 AppName=Nerd
 AppVersion={#AppVersion}
 AppVerName=Nerd {#AppVersion}
-AppPublisher=Nerd
+AppPublisher=NowfaL1N
+AppPublisherURL=https://github.com/NowfaL1N/ai-voice-assistant
+AppSupportURL=https://github.com/NowfaL1N/ai-voice-assistant/issues
+AppCopyright=Copyright (C) 2026 NowfaL1N. GPL-3.0.
 DefaultDirName={localappdata}\Programs\Nerd
 DisableProgramGroupPage=yes
 DisableDirPage=auto
@@ -34,6 +37,8 @@ Name: "desktopicon"; Description: "Add a desktop shortcut"; Flags: unchecked
 
 [Files]
 Source: "dist\Nerd\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion createallsubdirs
+Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\Nerd"; Filename: "{app}\Nerd.exe"; Comment: "Say ""nerd wake up"""
