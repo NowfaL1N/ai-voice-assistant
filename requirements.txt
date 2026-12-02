@@ -1,0 +1,8 @@
+vosk==0.3.45
+sounddevice
+numpy
+comtypes
+pillow
+pywebview
+pystray
+pyinstaller

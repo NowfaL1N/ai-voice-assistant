@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Builds (made by build.ps1)
+build/
+dist/
+.stage/
+*.spec
+
+# Speech models: downloaded by the app, far too big for git
+models/
+
+# Personal data from the old script version (commands, memory, this PC's app list)
+old-script-data/
+
+# Local tooling
+.claude/

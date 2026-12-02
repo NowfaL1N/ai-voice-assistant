@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nerd listening</title>
+<style>
+  /* The mini window: top-right of the screen, never takes keyboard focus, same navy card in light and dark mode. */
+  :root { --card: #182544; --text: #F4F6FB; --muted: #A9B4CC; --yellow: #FFD84D; --red: #FF8A8F; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  body { font: 15px/1.35 "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--text); display: flex; justify-content: flex-end; align-items: flex-start; }
+  .card {
+    margin: 10px; width: 340px; min-height: 76px; box-sizing: border-box; padding: 14px 16px 14px 14px;
+    background: var(--card); border-radius: 18px; display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center;
+    box-shadow: 0 8px 24px rgba(8, 14, 30, .35), 0 0 0 1px rgba(255, 255, 255, .06) inset;
+    opacity: 0; transform: translateY(-6px); transition: opacity .18s ease, transform .18s ease;
+  }
+  .card.on { opacity: 1; transform: none; }
+  .orb { width: 48px; height: 48px; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; position: relative; }
+  .orb::before { /* grows with your voice */
+    content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--yellow); opacity: .28;
+    transform: scale(var(--ring, 1)); transition: transform .09s linear;
+  }
+  .orb svg { width: 22px; height: 22px; position: relative; }
+  .dots { display: none; gap: 4px; position: relative; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--card); animation: bob 1s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes bob { 0%, 80%, 100% { transform: translateY(0); opacity: .5; } 40% { transform: translateY(-4px); opacity: 1; } }
+  .thinking .dots { display: flex; } .thinking svg { display: none; }
+  .label { font: 600 13px/1 "Bahnschrift", "Segoe UI", sans-serif; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .label { gap: 12px; }
+  .label kbd { font: inherit; font-weight: 400; opacity: .85; white-space: nowrap; }
+  .text { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .text.quiet { color: var(--muted); }
+  .problem .orb { background: var(--red); } .problem .orb::before { display: none; }
+  @media (prefers-reduced-motion: reduce) { .card, .orb::before { transition: none; } .dots i { animation: none; } }
+</style>
+</head>
+<body>
+  <div class="card" id="card" role="status" aria-live="polite">
+    <div class="orb">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#182544" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
+      </svg>
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <div>
+      <div class="label"><span id="label">Listening</span><kbd id="hint"></kbd></div>
+      <div class="text" id="text"></div>
+    </div>
+  </div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let api;
+  async function tick() {
+    let s;
+    try { s = await api.overlay_status(); } catch { return setTimeout(tick, 300); }
+    const card = $('card'), st = s.state;
+    card.classList.toggle('on', s.visible);
+    card.classList.toggle('thinking', st === 'thinking');
+    card.classList.toggle('problem', s.problem);
+    card.style.setProperty('--ring', st === 'listening' ? 1 + Math.min(0.55, Math.sqrt(s.level) * 0.9) : 1);
+    let label = 'Nerd', text = s.last.nerd, quiet = false, hint = '';
+    if (s.problem) { label = 'Can’t listen'; text = s.note; }
+    else if (st === 'listening') { label = 'Listening'; text = s.partial || s.last.nerd || 'Say what you need…'; quiet = !s.partial; hint = `${s.hotkey} to stop`; }
+    else if (st === 'thinking') { label = 'Thinking'; text = `“${s.last.you}”`; quiet = true; }
+    $('label').textContent = label; $('hint').textContent = hint;
+    $('text').textContent = text; $('text').classList.toggle('quiet', quiet);
+    setTimeout(tick, s.visible ? 90 : 250);
+  }
+  const go = () => { api = window.pywebview.api; tick(); };
+  if (window.pywebview?.api) go(); else window.addEventListener('pywebviewready', go);
+  setTimeout(() => { if (!api && window.NerdPreviewApi) { api = window.NerdPreviewApi(); tick(); } }, 800);   // design preview in a browser
+</script>
+<script src="dev-preview.js" onerror="this.remove()"></script><!-- design preview only; not shipped -->
+</body>
+</html>
