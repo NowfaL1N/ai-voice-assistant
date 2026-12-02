@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nerd</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><img src="../assets/nerd.png" alt="">Nerd</div>
+  <nav class="tabs" aria-label="Pages">
+    <button data-page="home" aria-current="page">Home</button>
+    <button data-page="commands">Commands</button>
+    <button data-page="settings">Settings</button>
+  </nav>
+  <div class="state" id="state"><i></i><span id="state-word">Starting</span></div>
+</header>
+
+<main>
+  <!-- Home -->
+  <section class="page shown" id="page-home">
+    <div class="hero">
+      <div class="keys" id="keys" aria-label="Keyboard shortcut"></div>
+      <p>Press it anywhere and talk. <span class="muted" id="wake-line"></span></p>
+      <p class="error small" id="home-problem"></p>
+    </div>
+    <form class="ask" id="ask-form">
+      <input type="text" id="ask-input" placeholder="Or type a request, like “open youtube”" aria-label="Type a request">
+      <button class="btn primary" type="submit">Do it</button>
+    </form>
+    <h2>Recent</h2>
+    <ul class="feed" id="feed"></ul>
+    <p class="muted" id="feed-empty">Nothing yet.</p>
+  </section>
+
+  <!-- Commands -->
+  <section class="page" id="page-commands">
+    <h1>Commands</h1>
+    <p class="lede">Your phrases, run instantly with no AI. You can also teach one by voice: “when I say focus mode, close Slack and open Notion.”</p>
+    <div class="row" style="margin-bottom:16px">
+      <button class="btn primary" id="new-cmd">New command</button>
+      <button class="btn" id="import-cmd">Import</button>
+      <button class="btn" id="export-cmd">Export</button>
+      <span class="small" id="cmd-msg"></span>
+    </div>
+    <div class="box" id="editor" hidden>
+      <label class="field">When I say <input type="text" id="ed-phrase" placeholder="open work"></label>
+      <div class="field" style="margin-bottom:8px">Do these steps</div>
+      <div id="ed-steps"></div>
+      <button class="link small" id="ed-add">Add a step</button>
+      <p class="error small" id="ed-error" style="margin-top:8px"></p>
+      <div class="row"><button class="btn primary" id="ed-save">Save</button><button class="btn" id="ed-cancel">Cancel</button></div>
+    </div>
+    <div class="box" id="cmd-box"><div id="cmd-list"></div><p class="muted" id="cmd-empty" style="margin:0">No commands yet. Make one, like “open work” that opens your browser and chat.</p></div>
+    <div class="box">
+      <h2>Works out of the box</h2>
+      <p class="muted">Anything else goes to your AI, if you set one up.</p>
+      <table class="builtins"><tbody id="builtins"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="page" id="page-settings">
+    <h1>Settings</h1>
+    <p class="lede">Saved as you change them.</p>
+
+    <div class="box">
+      <h2>Shortcut</h2>
+      <p class="muted">Press it in any app. A small window opens in the top-right corner and Nerd listens.</p>
+      <label class="field"><select id="hotkey"></select></label>
+      <p class="error small" id="hotkey-msg"></p>
+      <label class="toggle"><input type="checkbox" id="wake-word"><span><b>Also wake up when I say a phrase</b><span class="muted small">Keeps the microphone on while Nerd waits. It’s processed on this PC only.</span></span></label>
+      <div class="row" id="wake-row"><input type="text" id="wake" class="grow" placeholder="nerd wake up" aria-label="Wake phrase"><button class="btn" id="wake-save">Save phrase</button></div>
+      <p class="small" id="wake-msg"></p>
+    </div>
+
+    <div class="box">
+      <h2>AI</h2>
+      <p class="muted">Used for questions and anything that isn’t a command. Your commands work without it.</p>
+      <label class="field"><select id="provider"></select></label>
+      <div id="ai-detail"></div>
+      <details style="margin-top:14px"><summary class="link small">What Nerd remembers about you</summary>
+        <p class="muted small" style="margin:8px 0">Sent with every AI request. Nerd adds to it when you say “remember …”.</p>
+        <textarea id="memory" placeholder="- My name is Sam."></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn" id="memory-save">Save</button><span class="small" id="memory-msg"></span></div>
+      </details>
+    </div>
+
+    <div class="box">
+      <h2>Speech</h2>
+      <p class="muted">Turns your voice into text on this PC.</p>
+      <div id="models"></div>
+      <label class="field" style="margin-top:16px">Microphone <select id="mic"></select></label>
+      <div class="meter"><i id="mic-meter"></i></div>
+    </div>
+
+    <div class="box">
+      <h2>Voice</h2>
+      <div class="row" style="margin:10px 0 14px"><select id="voice" class="grow" aria-label="Voice"></select><button class="btn" id="voice-preview">Play sample</button></div>
+      <label class="field">Speed <input type="range" id="rate" min="-5" max="6" step="1"></label>
+      <label class="toggle"><input type="checkbox" id="say-yes"><span><b>Say “Yes?” when woken by the phrase</b></span></label>
+      <label class="toggle"><input type="checkbox" id="speak-typed"><span><b>Speak answers to typed requests</b></span></label>
+    </div>
+
+    <div class="box">
+      <h2>General</h2>
+      <label class="toggle"><input type="checkbox" id="login"><span><b>Start Nerd when I sign in</b><span class="muted small">It waits in the tray. The window only opens when you open it.</span></span></label>
+      <label class="toggle"><input type="checkbox" id="listening"><span><b>Listening on</b><span class="muted small">Off: the shortcut and phrase do nothing until you turn it back on.</span></span></label>
+      <label class="toggle"><input type="checkbox" id="confirm-keys"><span><b>Ask before pressing Enter, Delete, Backspace or Alt+F4</b><span class="muted small">So Nerd never sends or deletes without your yes.</span></span></label>
+      <div class="row" style="margin-top:14px"><button class="btn" id="open-data">Open my Nerd folder</button><button class="btn" id="rerun-setup">Run setup again</button><button class="btn danger" id="quit">Quit Nerd</button></div>
+      <p class="muted small" style="margin:14px 0 0">Nerd <span id="version"></span>. Speech by Vosk. Your settings, commands and encrypted keys are in <span id="data-dir"></span>.</p>
+    </div>
+  </section>
+</main>
+
+<!-- First-run setup -->
+<div class="setup" id="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+  <div class="setup-in">
+    <div class="steps" id="steps"><i></i><i></i><i></i></div>
+    <div id="setup-1">
+      <h1 id="setup-title">Hi, I’m Nerd.</h1>
+      <p class="lede">Press a shortcut, say what you need, and I’ll do it. First, a speech model, so I can understand you without sending your voice anywhere.</p>
+      <div class="box" id="setup-models"></div>
+    </div>
+    <div id="setup-2" hidden>
+      <h1>Which microphone?</h1>
+      <p class="lede">Pick one and say something. The bar should move.</p>
+      <label class="field"><select id="setup-mic"></select></label>
+      <div class="meter"><i id="setup-meter"></i></div>
+    </div>
+    <div id="setup-3" hidden>
+      <h1>Which AI?</h1>
+      <p class="lede">For questions and anything that isn’t a command. You can change it in Settings.</p>
+      <div id="setup-ai"></div>
+    </div>
+    <div class="setup-nav"><button class="btn" id="setup-back">Back</button><button class="btn primary" id="setup-next">Next</button></div>
+  </div>
+</div>
+
+<script src="dev-preview.js" onerror="this.remove()"></script><!-- design preview only; not shipped -->
+<script src="app.js"></script>
+</body>
+</html>
