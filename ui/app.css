@@ -99,6 +99,7 @@ label.field { display: grid; gap: 6px; margin-bottom: 14px; font: 500 14px/1.2 v
 /* ---------- settings ---------- */
 .model { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
 .model:first-of-type { border-top: 0; }
+h3.sub { font: 600 15px/1.3 var(--head); margin: 18px 0 2px; }
 .model b { font: 500 15px var(--head); }
 .bar, .meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; grid-column: 1 / -1; }
 .bar > i, .meter > i { display: block; height: 100%; background: var(--ink); width: 0; transition: width .2s; }

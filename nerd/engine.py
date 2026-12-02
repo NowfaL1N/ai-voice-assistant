@@ -228,6 +228,9 @@ class Engine:
             self._set('error', f"Can't start listening: {e}")
             return
         self._yes_rec = yes_rec
+        whisper_id = self._whisper_id(cfg)
+        whisper = speech.Whisper(whisper_id) if whisper_id else None
+        log.info('speech: vosk %s, whisper %s', model_id, whisper_id or 'off')
         hint = f'Press {cfg["hotkey"]}' + (f' or say "{wake}".' if cfg['wake_word'] else '.')
         try:
             with self.ears.stream:
@@ -263,6 +266,16 @@ class Engine:
                                                 on_partial=lambda p: setattr(self, 'partial', p))
                         if said == speech.INTERRUPTED:   # shortcut pressed again: stop
                             break
+                        if said and whisper:   # re-read the whole request with Whisper: that text is the one acted on
+                            self.ears.muted.set()
+                            try:
+                                sharper = whisper.transcribe(self.ears.audio, self._hint(wake))
+                                log.info('vosk heard "%s"; whisper: "%s"', said, sharper)
+                                said = sharper or said
+                            except Exception:
+                                log.exception('whisper failed')
+                            finally:
+                                self.ears.muted.clear()
                         text = norm(said or '')
                         if not text:
                             break
@@ -283,6 +296,21 @@ class Engine:
             self._set('error', f'The microphone stopped: {e}')
         finally:
             self.ears = None
+
+    @staticmethod
+    def _whisper_id(cfg):
+        have = speech.installed('whisper')
+        choice = cfg.get('whisper_model', 'auto')
+        if choice == 'off' or not have:
+            return ''
+        return choice if choice in have else have[0]
+
+    @staticmethod
+    def _hint(wake):
+        """Words Whisper should expect: your command phrases and the apps people open most. It spells them right then."""
+        phrases = ', '.join(list(store.commands())[:15])
+        return (f'Voice commands to a PC assistant. {phrases + ". " if phrases else ""}'
+                'Open YouTube, WhatsApp, Brave, Chrome, Spotify, Claude, Notepad. Volume up, next song, search for.')[:400]
 
     # ---------- doing ----------
 
