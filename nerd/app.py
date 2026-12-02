@@ -96,7 +96,7 @@ class Api:
         before = store.load()
         allowed = {k: v for k, v in changes.items() if k in store.DEFAULTS and k not in ('keys', 'ai')}
         cfg = store.update(**allowed)
-        if any(before.get(k) != cfg.get(k) for k in ('speech_model', 'whisper_model', 'mic', 'wake', 'wake_word')) and self._nerd.state != 'paused':
+        if any(before.get(k) != cfg.get(k) for k in ('speech_model', 'sharp_model', 'mic', 'wake', 'wake_word')) and self._nerd.state != 'paused':
             self._nerd.start()
         if before['voice'] != cfg['voice'] or before['voice_rate'] != cfg['voice_rate']:
             self._nerd.set_voice(cfg['voice'], cfg['voice_rate'])
@@ -117,9 +117,9 @@ class Api:
     def download_model(self, model_id):
         def done(mid):
             cfg = store.load()
-            if speech.CATALOG[mid]['kind'] == 'whisper':
-                if cfg['whisper_model'] in ('auto', 'off') or cfg['whisper_model'] not in speech.installed('whisper'):
-                    store.update(whisper_model=mid)   # just downloaded: they want it on
+            if speech.CATALOG[mid]['kind'] == 'sharp':
+                if cfg['sharp_model'] in ('auto', 'off') or cfg['sharp_model'] not in speech.installed('sharp'):
+                    store.update(sharp_model=mid)   # just downloaded: they want it on
             elif not cfg['speech_model'] or self._nerd.state == 'nomodel':
                 store.update(speech_model=mid)
             if self._nerd.state != 'paused':
@@ -131,9 +131,9 @@ class Api:
         cfg = store.load()
         if cfg['speech_model'] == model_id:
             store.update(speech_model=next(iter(speech.installed()), ''))
-        if cfg['whisper_model'] == model_id:
-            store.update(whisper_model='auto')
-        if model_id in (cfg['speech_model'], cfg['whisper_model']) and self._nerd.state != 'paused':
+        if cfg['sharp_model'] == model_id:
+            store.update(sharp_model='auto')
+        if model_id in (cfg['speech_model'], cfg['sharp_model']) and self._nerd.state != 'paused':
             self._nerd.start()
         return speech.status()
 
@@ -426,16 +426,16 @@ def selftest():
     check('vosk', lambda: __import__('vosk').KaldiRecognizer(__import__('vosk').Model(str(store.MODELS / speech.installed()[0])), 16000)
           and f'model {speech.installed()[0]}' if speech.installed() else 'ok (no model installed)')
 
-    def whisper():
+    def sharp():
         import numpy as np
-        from faster_whisper import WhisperModel
-        have = speech.installed('whisper')
+        have = speech.installed('sharp')
+        check('voice detector', lambda: speech.voice_detector() is not None or 'FAILED: Silero VAD did not load')
         if not have:
-            return 'ok (no Whisper model installed)'
-        m = WhisperModel(str(store.MODELS / have[0]), device='cpu', compute_type='int8')
-        list(m.transcribe(np.zeros(16000, np.float32), language='en')[0])
-        return f'model {have[0]}'
-    check('whisper', whisper)
+            return 'ok (no sharp model installed)'
+        m = speech.Sharp(have[0])
+        m.transcribe((np.random.default_rng(0).normal(0, 300, 16000)).astype(np.int16).tobytes())
+        return f'model {have[0]}' if m._rec else 'FAILED: did not load'
+    check('sharp', sharp)
     check('voice', lambda: ', '.join(speech.Mouth().voices()))
     check('mics', lambda: f'{len(speech.microphones())} found')
     check('webview', lambda: __import__('webview') and __import__('clr') and 'ok')

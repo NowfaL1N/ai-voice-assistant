@@ -32,7 +32,7 @@ DEFAULTS = {
     'wake': 'nerd wake up',
     'awake_seconds': 8,        # after an answer, keep listening this long for a follow-up
     'speech_model': '',        # Vosk model (wake phrase, live words): folder name under MODELS
-    'whisper_model': 'auto',   # Whisper model that re-reads each request: a folder name, 'auto' (first installed) or 'off'
+    'sharp_model': 'auto',     # model that re-reads each request (Parakeet, Moonshine): folder name, 'auto' or 'off'
     'mic': None,               # sounddevice input index; None = Windows default
     'voice': '',               # SAPI voice name; '' = Windows default
     'voice_rate': 1,

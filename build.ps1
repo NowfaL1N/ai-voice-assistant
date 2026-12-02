@@ -9,11 +9,11 @@ $version = (Select-String -Path nerd\__init__.py -Pattern "__version__ = '(.+)'"
 Remove-Item build, dist, .stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force .stage\ui, .stage\assets | Out-Null
 Copy-Item ui\* .stage\ui -Exclude dev-preview.js          # the design-preview stand-in never ships
-Copy-Item assets\nerd.ico, assets\nerd.png .stage\assets
+Copy-Item assets\nerd.ico, assets\nerd.png, assets\silero_vad.onnx .stage\assets   # silero: end-of-speech detector (0.6 MB)
 
 & $py -m PyInstaller main.py --name Nerd --windowed --noconfirm --clean --log-level WARN `
   --icon assets\nerd.ico --add-data ".stage\ui;ui" --add-data ".stage\assets;assets" `
-  --collect-all vosk --collect-all faster_whisper --collect-all ctranslate2 --hidden-import pystray._win32
+  --collect-all vosk --collect-all sherpa_onnx --hidden-import pystray._win32
 if ($LASTEXITCODE) { throw 'PyInstaller failed' }
 Remove-Item .stage -Recurse -Force
 

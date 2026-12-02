@@ -193,8 +193,8 @@ $('provider').onchange = () => { pick = $('provider').value; renderProvider(); }
 // speech models
 function inUse(m, list) {   // which model of its kind Nerd is using right now
   const mine = list.filter((x) => x.kind === m.kind && x.installed);
-  if (m.kind === 'whisper') {
-    const w = S.cfg.whisper_model;
+  if (m.kind === 'sharp') {
+    const w = S.cfg.sharp_model;
     return w !== 'off' && m.installed && (w === m.id || (!mine.some((x) => x.id === w) && m === mine[0]));
   }
   return m.installed && (S.cfg.speech_model === m.id || (!mine.some((x) => x.id === S.cfg.speech_model) && m === mine[0]));
@@ -202,7 +202,7 @@ function inUse(m, list) {   // which model of its kind Nerd is using right now
 function modelRows(list, compact) {
   return list.map((m) => {
     const d = m.download, using = inUse(m, S.models);
-    const key = m.kind === 'whisper' ? 'whisper_model' : 'speech_model';
+    const key = m.kind === 'sharp' ? 'sharp_model' : 'speech_model';
     let action;
     if (d && ['downloading', 'unpacking'].includes(d.state)) action = el('span', { class: 'muted small' }, d.state === 'unpacking' ? 'Unpacking…' : `${Math.round(d.done / 1e6)} of ${Math.round(d.total / 1e6)} MB`);
     else if (!m.installed) action = btn(`Download ${m.mb} MB`, async () => { await api.download_model(m.id); watchModels(); }, compact ? 'btn primary' : 'btn');
@@ -214,18 +214,18 @@ function modelRows(list, compact) {
       d && d.state === 'error' ? el('div', { class: 'error small', style: 'grid-column:1/-1' }, d.error) : '');
   });
 }
-const vosk = () => S.models.filter((m) => m.kind !== 'whisper');
-const whisper = () => S.models.filter((m) => m.kind === 'whisper');
+const vosk = () => S.models.filter((m) => m.kind !== 'sharp');
+const sharp = () => S.models.filter((m) => m.kind === 'sharp');
 function refreshModels() {
   $('models').replaceChildren(...modelRows(vosk(), false));
-  $('whisper-on').checked = S.cfg.whisper_model !== 'off';
-  $('whisper-models').hidden = S.cfg.whisper_model === 'off';
-  $('whisper-models').replaceChildren(...modelRows(whisper(), false));
+  $('sharp-on').checked = S.cfg.sharp_model !== 'off';
+  $('sharp-models').hidden = S.cfg.sharp_model === 'off';
+  $('sharp-models').replaceChildren(...modelRows(sharp(), false));
   $('setup-models').replaceChildren(el('h3', { class: 'sub', style: 'margin-top:0' }, 'Listening (needed)'), ...modelRows(vosk(), true),
-    el('h3', { class: 'sub' }, 'Sharper words (recommended)'), ...modelRows(whisper(), true));
+    el('h3', { class: 'sub' }, 'Sharper words (recommended)'), ...modelRows(sharp(), true));
   if (setupStep === 1) $('setup-next').disabled = !vosk().some((m) => m.installed);
 }
-$('whisper-on').onchange = async () => { await api.save({ whisper_model: $('whisper-on').checked ? 'auto' : 'off' }); S = await api.settings(); refreshModels(); };
+$('sharp-on').onchange = async () => { await api.save({ sharp_model: $('sharp-on').checked ? 'auto' : 'off' }); S = await api.settings(); refreshModels(); };
 let watching = false;
 async function watchModels() {
   if (watching) return; watching = true;

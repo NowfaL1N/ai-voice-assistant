@@ -6,4 +6,4 @@ pillow
 pywebview
 pystray
 pyinstaller
-faster-whisper
+sherpa-onnx
