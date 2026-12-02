@@ -1,6 +1,6 @@
 // Design preview only (not shipped): lets index.html open in a normal browser with sample data.
 window.NerdPreviewApi = () => {
-  const cfg = { setup_done: true, hotkey: 'Ctrl+Alt+N', wake_word: true, wake: 'nerd wake up', awake_seconds: 15, speech_model: 'vosk-model-en-us-0.22-lgraph', whisper_model: 'auto', mic: null, voice: '', voice_rate: 1,
+  const cfg = { setup_done: true, hotkey: 'Ctrl+Alt+N', wake_word: true, wake: 'nerd wake up', awake_seconds: 15, speech_model: 'vosk-model-en-us-0.22-lgraph', sharp_model: 'auto', mic: null, voice: '', voice_rate: 1,
     say_yes: true, speak_typed: true, confirm_keys: true, ai: { provider: 'claude_code', model: 'claude-haiku-5-5', base_url: '' }, has_key: { openai: true } };
   const providers = {
     none: { name: 'No AI', group: 'none', blurb: 'Wake word, your commands and instant commands only.' },
@@ -14,8 +14,8 @@ window.NerdPreviewApi = () => {
     { id: 'vosk-model-small-en-us-0.15', kind: 'vosk', name: 'English, small', mb: 40, note: 'Enough when Whisper is on. Light and quick.', installed: false },
     { id: 'vosk-model-small-en-in-0.4', kind: 'vosk', name: 'English (India), small', mb: 36, note: 'Tuned for Indian English accents.', installed: false },
     { id: 'vosk-model-en-us-0.22-lgraph', kind: 'vosk', name: 'English, standard', mb: 128, note: 'Better live words. Uses about 300 MB of memory.', installed: true },
-    { id: 'whisper-base.en', kind: 'whisper', name: 'Whisper base', mb: 148, note: 'Recommended. Much sharper than Vosk, about 1 second per request.', installed: false, download: { state: 'downloading', done: 61e6, total: 148e6 } },
-    { id: 'whisper-small.en', kind: 'whisper', name: 'Whisper small', mb: 486, note: 'Most accurate. About 3 seconds per request on an average laptop.', installed: false }];
+    { id: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8', kind: 'sharp', name: 'Parakeet', mb: 482, note: 'Recommended. Most accurate, about half a second per request. Needs about 700 MB of memory.', installed: true },
+    { id: 'sherpa-onnx-moonshine-base-en-int8', kind: 'sharp', name: 'Moonshine', mb: 251, note: 'Lighter and fastest, about a third of a second. Mishears more than Parakeet.', installed: false, download: { state: 'downloading', done: 92e6, total: 251e6 } }];
   const states = ['asleep', 'asleep', 'listening', 'thinking', 'talking', 'asleep'];
   let t = 0;
   const activity = [{ who: 'you', text: 'open work', t: '09:41' }, { who: 'nerd', text: 'Done.', t: '09:41' },

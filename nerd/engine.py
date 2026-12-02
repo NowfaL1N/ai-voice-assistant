@@ -1,6 +1,7 @@
 """Nerd's engine: listens for the wake phrase, then for a request; does it with no AI when it can, otherwise asks the
 chosen AI; speaks the answer. The window only watches it (status()) and hands it typed requests (handle())."""
 import collections
+import difflib
 import json
 import logging
 import queue
@@ -40,6 +41,21 @@ def norm(text):
     for _ in range(3):
         text = FILLER.sub('', text).strip()
     return re.sub(r'\s+please$', '', text).strip(' .,!?')
+
+
+def snap(text, other=''):
+    """A near miss of one of your own commands becomes that command: "open word" -> "open work".
+    `other` is the second model's reading (Vosk's): if either reading is close to a command, it wins, since two
+    different models rarely mishear the same way. Spoken requests only; what you type is taken as typed."""
+    cmds = list(store.commands())
+    if not text or text in cmds:
+        return text
+    for heard in (text, other):
+        best = difflib.get_close_matches(heard, cmds, n=1, cutoff=0.82) if heard else []
+        if best:
+            log.info('snapped "%s" (other model: "%s") to your command "%s"', text, other, best[0])
+            return best[0]
+    return text
 
 
 def _target(name):
@@ -109,6 +125,7 @@ class Engine:
         self._wake_now = threading.Event()   # the shortcut, pressed while asleep: listen now
         self._cancel = threading.Event()     # the shortcut, pressed while awake: stop
         self.partial = ''                    # words heard so far, live (for the mini window)
+        self._vosk_heard = ''                # Vosk's reading of the current request, for snapping to your commands
         self.last = {'you': '', 'nerd': ''}
         self.flash_until = 0                 # show the mini window with self.note until this time (problems)
         threading.Thread(target=self._voice_loop, daemon=True, name='voice').start()
@@ -228,9 +245,10 @@ class Engine:
             self._set('error', f"Can't start listening: {e}")
             return
         self._yes_rec = yes_rec
-        whisper_id = self._whisper_id(cfg)
-        whisper = speech.Whisper(whisper_id) if whisper_id else None
-        log.info('speech: vosk %s, whisper %s', model_id, whisper_id or 'off')
+        sharp_id = self._sharp_id(cfg)
+        sharp = speech.Sharp(sharp_id) if sharp_id else None
+        log.info('speech: vosk %s, sharp %s, end-of-speech %s', model_id, sharp_id or 'off',
+                 'silero vad' if self.ears.vad else 'vosk (slower)')
         hint = f'Press {cfg["hotkey"]}' + (f' or say "{wake}".' if cfg['wake_word'] else '.')
         try:
             with self.ears.stream:
@@ -266,14 +284,16 @@ class Engine:
                                                 on_partial=lambda p: setattr(self, 'partial', p))
                         if said == speech.INTERRUPTED:   # shortcut pressed again: stop
                             break
-                        if said and whisper:   # re-read the whole request with Whisper: that text is the one acted on
+                        self._vosk_heard = said or ''
+                        if said and sharp:   # re-read the whole request with the sharp model: that text is the one acted on
                             self.ears.muted.set()
                             try:
-                                sharper = whisper.transcribe(self.ears.audio, self._hint(wake))
-                                log.info('vosk heard "%s"; whisper: "%s"', said, sharper)
+                                t = time.time()
+                                sharper = sharp.transcribe(self.ears.audio)
+                                log.info('vosk heard "%s"; %s: "%s" (%.2fs)', said, speech.CATALOG[sharp_id]['name'], sharper, time.time() - t)
                                 said = sharper or said
                             except Exception:
-                                log.exception('whisper failed')
+                                log.exception('sharp model failed')
                             finally:
                                 self.ears.muted.clear()
                         text = norm(said or '')
@@ -298,19 +318,12 @@ class Engine:
             self.ears = None
 
     @staticmethod
-    def _whisper_id(cfg):
-        have = speech.installed('whisper')
-        choice = cfg.get('whisper_model', 'auto')
+    def _sharp_id(cfg):
+        have = speech.installed('sharp')
+        choice = cfg.get('sharp_model', 'auto')
         if choice == 'off' or not have:
             return ''
         return choice if choice in have else have[0]
-
-    @staticmethod
-    def _hint(wake):
-        """Words Whisper should expect: your command phrases and the apps people open most. It spells them right then."""
-        phrases = ', '.join(list(store.commands())[:15])
-        return (f'Voice commands to a PC assistant. {phrases + ". " if phrases else ""}'
-                'Open YouTube, WhatsApp, Brave, Chrome, Spotify, Claude, Notepad. Volume up, next song, search for.')[:400]
 
     # ---------- doing ----------
 
@@ -361,6 +374,8 @@ class Engine:
             before = self.state
             self._log('you', said)
             text = norm(said)
+            if spoken:
+                text = snap(text, norm(self._vosk_heard))
             reply = ''
             try:
                 fast = instant(text) if text else ('', [])
