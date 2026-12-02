@@ -10,8 +10,14 @@ whether the wake phrase is on too, are in Settings.
 
 ## Install
 
-Run `dist\NerdSetup-1.1.0.exe`. It installs for your Windows account only (no admin needed), adds Nerd to the
-Start menu and, if you leave the box ticked, starts it quietly in the tray when you sign in.
+**[Download the latest installer](https://github.com/NowfaL1N/ai-voice-assistant/releases/latest)** (`NerdSetup-<version>.exe`
+under Assets) and run it. It installs for your Windows account only (no admin needed), adds Nerd to the Start menu
+and, if you leave the box ticked, starts it quietly in the tray when you sign in. Needs 64-bit Windows 10 (1809) or
+later; Windows 11 recommended.
+
+The installer isn't code-signed yet, so Windows may say "Windows protected your PC". Click **More info**, then
+**Run anyway**. Each release lists the installer's SHA-256 checksum, so you can check your download with
+`Get-FileHash`.
 
 The first time it opens, a setup window walks you through:
 1. **Speech model**: click Download (40–128 MB, once). Your voice is turned into text on your PC.
